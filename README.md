@@ -42,7 +42,7 @@ LICENSE                 # MIT
 ## Clonar o repositório e instalar
 
 ```bash
-git clone https://github.com/SEU_USUARIO/lead-intelligence.git
+git clone https://github.com/prinny2/lead-intelligence.git
 cd lead-intelligence
 python -m venv .venv
 .venv\Scripts\activate
