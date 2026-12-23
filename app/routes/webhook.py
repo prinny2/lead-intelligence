@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import math
+import re
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
@@ -16,6 +18,46 @@ from app.services.audit_service import log_event
 logger = logging.getLogger("lead_intelligence")
 
 router = APIRouter()
+
+# "1.250" or "12.500.000": dots separating thousands, not cents
+_THOUSANDS_RE = re.compile(r"[1-9]\d{0,2}(\.\d{3})+")
+
+
+def _parse_amount(raw: Any) -> float | None:
+    """
+    Read an amount written the Brazilian way ("R$ 1.250,90") or the plain way ("1250.90").
+
+    None for anything that cannot be a bill (text, "nan", "inf", negative), so the lead is kept.
+    """
+    s = str(raw).replace("R$", "").strip()
+    if isinstance(raw, (int, float)):
+        pass  # already a number: its dot is always decimal
+    elif s.rfind(",") > s.rfind(".") or _THOUSANDS_RE.fullmatch(s):
+        s = s.replace(".", "").replace(",", ".")
+    else:
+        s = s.replace(",", "")
+    try:
+        value = float(s)
+    except ValueError:
+        return None
+    return value if math.isfinite(value) and value >= 0 else None
+
+
+def _resolve_org_id(request: Request) -> str | None:
+    """
+    Find the account that owns the lead from its API key.
+
+    The X-API-Key header comes first, because keys in the URL end up in logs.
+    ?api_key= is for tools that only let the customer set a URL (RD Station).
+    """
+    from app.auth import _lookup_api_key_firestore
+
+    for key in (request.headers.get("x-api-key", ""), request.query_params.get("api_key", "")):
+        client_info = _lookup_api_key_firestore(key.strip()) if key.strip() else None
+        if client_info:
+            return client_info.client_id
+    return None
+
 
 # --- Flexible form payload ---
 
@@ -36,9 +78,9 @@ class FormPayload(BaseModel):
     cidade: str | None = None
 
     monthly_bill: float | None = None
-    conta_de_luz: str | None = None
-    conta: str | None = None
-    bill: str | None = None
+    conta_de_luz: float | None = None
+    conta: float | None = None
+    bill: float | None = None
 
     property_type: str | None = None
     tipo_imovel: str | None = None
@@ -66,15 +108,7 @@ class FormPayload(BaseModel):
     @field_validator("monthly_bill", "conta_de_luz", "conta", "bill", mode="before")
     @classmethod
     def coerce_bill_to_float(cls, v: Any) -> Any:
-        if v is None:
-            return None
-        if isinstance(v, (int, float)):
-            return float(v)
-        s = str(v).strip().replace("R$", "").replace(".", "").replace(",", ".").strip()
-        try:
-            return float(s)
-        except ValueError:
-            return None
+        return None if v is None else _parse_amount(v)
 
     def to_lead_request(self) -> LeadRequest:
         """Resolve aliases and build a canonical LeadRequest."""
@@ -134,17 +168,12 @@ async def form_webhook(payload: FormPayload, request: Request) -> LeadResponse:
       name or nome, city or cidade.
     Optional: monthly_bill/conta_de_luz, property_type/tipo_imovel,
               goal/objetivo, email, phone/telefone/whatsapp, etc.
+    Account: X-API-Key header (preferred) or ?api_key= in the URL.
     """
     lead = payload.to_lead_request()
 
-    # Optional API key via query param — attributes webhook lead to a tenant
-    org_id: str | None = None
-    api_key_param = request.query_params.get("api_key", "").strip()
-    if api_key_param:
-        from app.auth import _lookup_api_key_firestore
-        client_info = _lookup_api_key_firestore(api_key_param)
-        if client_info:
-            org_id = client_info.client_id
+    # Optional API key — attributes webhook lead to a tenant
+    org_id = _resolve_org_id(request)
 
     logger.info("webhook_form name=%s city=%s org=%s", lead.name, lead.city, org_id or "anon")
 
@@ -229,7 +258,7 @@ async def form_webhook_raw(request: Request) -> LeadResponse:
 class RDStationPayload(BaseModel):
     """
     RD Station webhook event payload.
-    Supports both Marketing (event_type/payload) and CRM (funnel_name/contact) formats.
+    Supports both Marketing (event_type + contact or payload) and CRM (funnel_name/contact) formats.
     Configure in RD Station: Configurações → Integrações → Webhooks
     URL: https://leadsolarintelligence.com.br/webhook/rdstation?api_key=sk-ls-...
     Events: Lead convertido, Lead atualizado
@@ -267,14 +296,10 @@ def _parse_rdstation(data: dict[str, Any]) -> dict[str, Any]:
 
     # Custom fields — installers typically set these in RD Station forms
     bill_raw = _cf("conta_de_luz") or _cf("monthly_bill") or _cf("conta") or _cf("bill")
-    try:
-        bill = float(str(bill_raw).replace("R$", "").replace(".", "").replace(",", ".").strip() or "0")
-    except ValueError:
-        bill = 0.0
+    bill = _parse_amount(bill_raw) or 0.0
 
     property_type = (_cf("tipo_imovel") or _cf("property_type") or _cf("imovel") or "outro").strip()
-    goal = (_cf("objetivo") or _cf("goal") or _cf("interesse")
-            or contact.get("tags", [""])[0] if isinstance(contact.get("tags"), list) else ""
+    goal = (_cf("objetivo") or _cf("goal") or _cf("interesse") or _cf("tags")
             or "instalar energia solar").strip()
 
     return {
@@ -307,11 +332,11 @@ async def rdstation_webhook(request: Request) -> dict[str, Any]:
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid JSON body")
 
-    # Only process lead creation/update events
+    # Only process lead creation/update events ("WEBHOOK.CONVERTED" is what RD Station Marketing sends)
     event_type = body.get("event_type", "").lower()
     if event_type and event_type not in (
         "lead.created", "lead.updated", "lead_created", "lead_updated",
-        "lead convertido", "lead_convertido", "",
+        "lead convertido", "lead_convertido", "webhook.converted", "",
     ):
         return {"received": True, "processed": False, "reason": f"event_type={event_type} ignored"}
 
@@ -319,14 +344,7 @@ async def rdstation_webhook(request: Request) -> dict[str, Any]:
     if not fields.get("name") or fields["name"] == "Lead RD Station" and not fields.get("email"):
         logger.warning("rdstation_missing_name payload_keys=%s", list(body.keys()))
 
-    # Resolve org_id from ?api_key= param
-    org_id: str | None = None
-    api_key_param = request.query_params.get("api_key", "").strip()
-    if api_key_param:
-        from app.auth import _lookup_api_key_firestore
-        client_info = _lookup_api_key_firestore(api_key_param)
-        if client_info:
-            org_id = client_info.client_id
+    org_id = _resolve_org_id(request)
 
     try:
         lead = LeadRequest(**fields)
