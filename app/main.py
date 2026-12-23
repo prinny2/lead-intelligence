@@ -5,6 +5,7 @@ Solar lead qualification with hybrid AI + rules and local JSONL storage.
 
 import logging
 import os
+import re
 import sys
 import time
 
@@ -35,6 +36,20 @@ logging.basicConfig(
     datefmt="%Y-%m-%d %H:%M:%S",
     stream=sys.stdout,
 )
+
+
+class _HideApiKey(logging.Filter):
+    """The RD Station guide puts the key in the URL, so the access log must not keep it."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(
+                re.sub(r"(api_key=)[^&\s]+", r"\1***", arg) if isinstance(arg, str) else arg for arg in record.args
+            )
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(_HideApiKey())
 
 from fastapi.exceptions import HTTPException
 

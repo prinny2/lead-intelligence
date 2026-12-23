@@ -8,7 +8,7 @@ version = "0.2.0"
 description = "Filtragem e qualificação de leads (accept/review/reject) + API FastAPI opcional"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = { text = "All rights reserved" }
 authors = [{ name = "Lead Intelligence contributors" }]
 keywords = ["leads", "qualification", "filtering", "solar", "fastapi"]
 

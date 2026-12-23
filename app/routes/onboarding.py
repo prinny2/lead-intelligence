@@ -22,11 +22,11 @@ _GUIDES: dict[str, dict] = {
         "steps": [
             "Abra seu formulário no Google Forms.",
             "No Zapier, crie um novo Zap e escolha Google Forms como trigger.",
-            "Conecte ao LeadSolar via webhook: Action → Webhook by Zapier → POST → https://leadsolarintelligence.com.br/webhook/form",
+            "Conecte ao LeadSolar via webhook: Action → Webhook by Zapier → POST → https://leadsolarintelligence.com.br/webhook/form. Em Payload Type, escolha json. Em Headers, adicione X-API-Key com a sua chave de API (exibida na etapa 1).",
             "Mapeie os campos: Nome → name, Cidade → city, Conta de luz → monthly_bill, Tipo de imóvel → property_type.",
             "Ative o Zap e envie uma resposta de teste para confirmar.",
         ],
-        "code": 'POST https://leadsolarintelligence.com.br/webhook/form\nContent-Type: application/json\n\n{\n  "name": "{{Nome}}",\n  "city": "{{Cidade}}",\n  "monthly_bill": {{Conta de Luz}},\n  "property_type": "{{Tipo de Imóvel}}"\n}',
+        "code": 'POST https://leadsolarintelligence.com.br/webhook/form\nContent-Type: application/json\nX-API-Key: SUA_CHAVE_AQUI\n\n{\n  "name": "{{Nome}}",\n  "city": "{{Cidade}}",\n  "monthly_bill": "{{Conta de Luz}}",\n  "property_type": "{{Tipo de Imóvel}}"\n}',
     },
     "meta_ads": {
         "label": "Meta Leads Ads",
@@ -35,22 +35,22 @@ _GUIDES: dict[str, dict] = {
             "Acesse o Meta Business Suite → Leads Center.",
             "Clique em \"Integrações\" → \"CRM\" e escolha Zapier.",
             "No Zapier, conecte o trigger do Meta Lead Ads à sua conta.",
-            "Adicione uma Action: Webhook by Zapier → POST → https://leadsolarintelligence.com.br/webhook/form",
+            "Adicione uma Action: Webhook by Zapier → POST → https://leadsolarintelligence.com.br/webhook/form. Em Payload Type, escolha json. Em Headers, adicione X-API-Key com a sua chave de API (exibida na etapa 1).",
             "Mapeie os campos do formulário do anúncio para name, city, monthly_bill e property_type. Ative o Zap.",
         ],
-        "code": 'POST https://leadsolarintelligence.com.br/webhook/form\nContent-Type: application/json\n\n{\n  "name": "{{full_name}}",\n  "city": "{{city}}",\n  "monthly_bill": {{conta_de_luz}},\n  "property_type": "{{tipo_de_imovel}}"\n}',
+        "code": 'POST https://leadsolarintelligence.com.br/webhook/form\nContent-Type: application/json\nX-API-Key: SUA_CHAVE_AQUI\n\n{\n  "name": "{{full_name}}",\n  "city": "{{city}}",\n  "monthly_bill": "{{conta_de_luz}}",\n  "property_type": "{{tipo_de_imovel}}"\n}',
     },
     "rdstation": {
         "label": "RD Station",
         "icon": "📊",
         "steps": [
             "No RD Station, vá em Configurações → Integrações → Webhooks.",
-            "Clique em \"Novo Webhook\" e insira a URL: https://leadsolarintelligence.com.br/webhook/rdstation",
+            "Clique em \"Novo Webhook\" e insira a URL: https://leadsolarintelligence.com.br/webhook/rdstation?api_key=SUA_CHAVE_AQUI (troque SUA_CHAVE_AQUI pela sua chave de API, exibida na etapa 1).",
             "Selecione o evento: \"Lead convertido\".",
             "Configure os campos personalizados do formulário: cf_conta_de_luz, cf_tipo_imovel.",
             "Salve e teste enviando um lead de conversão.",
         ],
-        "code": '# URL do Webhook RD Station\nhttps://leadsolarintelligence.com.br/webhook/rdstation\n\n# Campos personalizados esperados\ncf_conta_de_luz   → monthly_bill\ncf_tipo_imovel    → property_type\nnome              → name\ncidade            → city',
+        "code": '# URL do Webhook RD Station\nhttps://leadsolarintelligence.com.br/webhook/rdstation?api_key=SUA_CHAVE_AQUI\n\n# Campos personalizados esperados\ncf_conta_de_luz   → monthly_bill\ncf_tipo_imovel    → property_type\nnome              → name\ncidade            → city',
     },
     "zapier_make": {
         "label": "Zapier / Make",
@@ -59,7 +59,7 @@ _GUIDES: dict[str, dict] = {
             "Crie um novo Zap ou Cenário no Zapier/Make.",
             "Defina o trigger: seu formulário, CRM ou qualquer fonte de lead.",
             "Adicione uma Action: HTTP Request (Make) ou Webhook by Zapier.",
-            "Configure: método POST, URL https://leadsolarintelligence.com.br/webhook/form, Content-Type: application/json.",
+            "Configure: método POST, URL https://leadsolarintelligence.com.br/webhook/form, Content-Type: application/json. No Zapier, em Payload Type, escolha json; no Make, envie o corpo (body) em JSON. Em Headers, adicione X-API-Key com a sua chave de API (exibida na etapa 1).",
             "Mapeie os campos e ative o Zap/Cenário.",
         ],
         "code": 'POST https://leadsolarintelligence.com.br/webhook/form\nContent-Type: application/json\nX-API-Key: SUA_CHAVE_AQUI\n\n{\n  "name": "string",\n  "city": "string",\n  "monthly_bill": 350,\n  "property_type": "casa_propria | apartamento | comercial",\n  "goal": "economia | independencia | revenda"\n}',
@@ -68,7 +68,7 @@ _GUIDES: dict[str, dict] = {
         "label": "Inserção Manual",
         "icon": "✏️",
         "steps": [
-            "Copie sua chave de API exibida na etapa anterior.",
+            "Copie sua chave de API exibida na etapa 1.",
             "Faça um POST para https://leadsolarintelligence.com.br/lead com o header X-API-Key.",
             "Inclua no body JSON os campos obrigatórios: name, city, monthly_bill, property_type.",
             "A resposta retornará score (0-10), decision, urgency e whatsapp_message prontos.",
@@ -674,11 +674,11 @@ const GUIDES = {
     steps: [
       'Abra seu formulário no Google Forms.',
       'No Zapier, crie um novo Zap e escolha Google Forms como trigger.',
-      'Conecte ao LeadSolar via webhook: Action → Webhook by Zapier → POST → https://leadsolarintelligence.com.br/webhook/form',
+      'Conecte ao LeadSolar via webhook: Action → Webhook by Zapier → POST → https://leadsolarintelligence.com.br/webhook/form. Em Payload Type, escolha json. Em Headers, adicione X-API-Key com a sua chave de API (exibida na etapa 1).',
       'Mapeie os campos: Nome → name, Cidade → city, Conta de luz → monthly_bill, Tipo de imóvel → property_type.',
       'Ative o Zap e envie uma resposta de teste para confirmar.'
     ],
-    code: 'POST https://leadsolarintelligence.com.br/webhook/form\nContent-Type: application/json\n\n{\n  "name": "{{Nome}}",\n  "city": "{{Cidade}}",\n  "monthly_bill": {{Conta de Luz}},\n  "property_type": "{{Tipo de Im\\u00f3vel}}"\n}'
+    code: 'POST https://leadsolarintelligence.com.br/webhook/form\\nContent-Type: application/json\\nX-API-Key: SUA_CHAVE_AQUI\\n\\n{\\n  "name": "{{Nome}}",\\n  "city": "{{Cidade}}",\\n  "monthly_bill": "{{Conta de Luz}}",\\n  "property_type": "{{Tipo de Im\\u00f3vel}}"\\n}'
   },
   meta_ads: {
     label: 'Meta Leads Ads', icon: '📣',
@@ -686,21 +686,21 @@ const GUIDES = {
       'Acesse o Meta Business Suite → Leads Center.',
       'Clique em "Integrações" → "CRM" e escolha Zapier.',
       'No Zapier, conecte o trigger do Meta Lead Ads à sua conta.',
-      'Adicione uma Action: Webhook by Zapier → POST → https://leadsolarintelligence.com.br/webhook/form',
+      'Adicione uma Action: Webhook by Zapier → POST → https://leadsolarintelligence.com.br/webhook/form. Em Payload Type, escolha json. Em Headers, adicione X-API-Key com a sua chave de API (exibida na etapa 1).',
       'Mapeie os campos do formulário do anúncio para name, city, monthly_bill e property_type. Ative o Zap.'
     ],
-    code: 'POST https://leadsolarintelligence.com.br/webhook/form\nContent-Type: application/json\n\n{\n  "name": "{{full_name}}",\n  "city": "{{city}}",\n  "monthly_bill": {{conta_de_luz}},\n  "property_type": "{{tipo_de_imovel}}"\n}'
+    code: 'POST https://leadsolarintelligence.com.br/webhook/form\\nContent-Type: application/json\\nX-API-Key: SUA_CHAVE_AQUI\\n\\n{\\n  "name": "{{full_name}}",\\n  "city": "{{city}}",\\n  "monthly_bill": "{{conta_de_luz}}",\\n  "property_type": "{{tipo_de_imovel}}"\\n}'
   },
   rdstation: {
     label: 'RD Station', icon: '📊',
     steps: [
       'No RD Station, vá em Configurações → Integrações → Webhooks.',
-      'Clique em "Novo Webhook" e insira a URL: https://leadsolarintelligence.com.br/webhook/rdstation',
+      'Clique em "Novo Webhook" e insira a URL: https://leadsolarintelligence.com.br/webhook/rdstation?api_key=SUA_CHAVE_AQUI (troque SUA_CHAVE_AQUI pela sua chave de API, exibida na etapa 1).',
       'Selecione o evento: "Lead convertido".',
       'Configure os campos personalizados do formulário: cf_conta_de_luz, cf_tipo_imovel.',
       'Salve e teste enviando um lead de conversão.'
     ],
-    code: '# URL do Webhook RD Station\nhttps://leadsolarintelligence.com.br/webhook/rdstation\n\n# Campos personalizados esperados\ncf_conta_de_luz   → monthly_bill\ncf_tipo_imovel    → property_type\nnome              → name\ncidade            → city'
+    code: '# URL do Webhook RD Station\\nhttps://leadsolarintelligence.com.br/webhook/rdstation?api_key=SUA_CHAVE_AQUI\\n\\n# Campos personalizados esperados\\ncf_conta_de_luz   → monthly_bill\\ncf_tipo_imovel    → property_type\\nnome              → name\\ncidade            → city'
   },
   zapier_make: {
     label: 'Zapier / Make', icon: '⚡',
@@ -708,10 +708,10 @@ const GUIDES = {
       'Crie um novo Zap ou Cenário no Zapier/Make.',
       'Defina o trigger: seu formulário, CRM ou qualquer fonte de lead.',
       'Adicione uma Action: HTTP Request (Make) ou Webhook by Zapier.',
-      'Configure: método POST, URL https://leadsolarintelligence.com.br/webhook/form, Content-Type: application/json.',
+      'Configure: método POST, URL https://leadsolarintelligence.com.br/webhook/form, Content-Type: application/json. No Zapier, em Payload Type, escolha json; no Make, envie o corpo (body) em JSON. Em Headers, adicione X-API-Key com a sua chave de API (exibida na etapa 1).',
       'Mapeie os campos e ative o Zap/Cenário.'
     ],
-    code: 'POST https://leadsolarintelligence.com.br/webhook/form\nContent-Type: application/json\nX-API-Key: SUA_CHAVE_AQUI\n\n{\n  "name": "string",\n  "city": "string",\n  "monthly_bill": 350,\n  "property_type": "casa_propria | apartamento | comercial",\n  "goal": "economia | independencia | revenda"\n}'
+    code: 'POST https://leadsolarintelligence.com.br/webhook/form\\nContent-Type: application/json\\nX-API-Key: SUA_CHAVE_AQUI\\n\\n{\\n  "name": "string",\\n  "city": "string",\\n  "monthly_bill": 350,\\n  "property_type": "casa_propria | apartamento | comercial",\\n  "goal": "economia | independencia | revenda"\\n}'
   },
   manual: {
     label: 'Inserção Manual', icon: '✏️',
@@ -722,7 +722,7 @@ const GUIDES = {
       'A resposta retornará score (0-10), decision, urgency e whatsapp_message prontos.',
       'Use o dashboard em /dashboard para ver todos os seus leads qualificados.'
     ],
-    code: "curl -X POST https://leadsolarintelligence.com.br/lead \\\\\n  -H \"Content-Type: application/json\" \\\\\n  -H \"X-API-Key: SUA_CHAVE_AQUI\" \\\\\n  -d '{\n    \"name\": \"Jo\\u00e3o Silva\",\n    \"city\": \"Fortaleza\",\n    \"monthly_bill\": 480,\n    \"property_type\": \"casa_propria\",\n    \"goal\": \"economia\"\n  }'"
+    code: "curl -X POST https://leadsolarintelligence.com.br/lead \\\\\\n  -H \\"Content-Type: application/json\\" \\\\\\n  -H \\"X-API-Key: SUA_CHAVE_AQUI\\" \\\\\\n  -d '{\\n    \\"name\\": \\"Jo\\u00e3o Silva\\",\\n    \\"city\\": \\"Fortaleza\\",\\n    \\"monthly_bill\\": 480,\\n    \\"property_type\\": \\"casa_propria\\",\\n    \\"goal\\": \\"economia\\"\\n  }'"
   }
 };
 
