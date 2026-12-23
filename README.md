@@ -4,7 +4,7 @@
 
 - **Core** (`lead_intelligence/`): dependency-free Python package — validation, 0–100 scoring, solar heuristics, message-intent signals. No LLM, no network.
 - **API** (`app/`): FastAPI service with hybrid scoring — deterministic rules always applied, LLM optional (Gemini → Claude Haiku fallback) — plus Stripe subscriptions (30-day trial), Firestore with JSONL fallback, form/RD Station webhooks, CSV export, Sentry.
-- **Deploy:** Docker · GitHub Actions → Cloud Build → Cloud Run.
+- **Deploy:** Docker. A Cloud Run job exists in GitHub Actions; it runs only when started by hand, and is not in use today.
 - **Run it:** `pip install -r requirements-dev.txt && pytest` (no API keys needed) · `uvicorn app.main:app --reload` → http://localhost:8000/docs
 
 > Docs below are in Portuguese (target market: Brazil).
@@ -48,7 +48,7 @@ tests/
 pyproject.toml          # pacote instalável + extras [api] e [dev]
 requirements.txt        # dependências da API FastAPI
 requirements-dev.txt    # pytest + httpx + requirements.txt
-LICENSE                 # MIT
+LICENSE                 # todos os direitos reservados
 ```
 
 ## Clonar o repositório e instalar
@@ -145,4 +145,6 @@ pytest tests/test_integration_lead_pipeline.py -v
 
 ## Licença
 
-MIT
+Código público para leitura. Todos os direitos reservados; veja `LICENSE`.
+
+Public to read. All rights reserved; see `LICENSE`.
