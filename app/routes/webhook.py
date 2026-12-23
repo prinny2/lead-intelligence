@@ -50,7 +50,7 @@ def _resolve_org_id(request: Request) -> str | None:
     Find the account that owns the lead from its API key.
 
     The X-API-Key header comes first, because keys in the URL end up in logs.
-    ?api_key= is for tools that only let the customer set a URL (RD Station).
+    ?api_key= is for a webhook set up by its URL alone, as in the RD Station guide.
     """
     from app.auth import _load_env_clients, _lookup_api_key_firestore
 

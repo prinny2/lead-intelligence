@@ -39,7 +39,7 @@ logging.basicConfig(
 
 
 class _HideApiKey(logging.Filter):
-    """RD Station can only send its key in the URL, so the access log must not keep it."""
+    """The RD Station guide puts the key in the URL, so the access log must not keep it."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         if isinstance(record.args, tuple):
