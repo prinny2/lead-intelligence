@@ -19,8 +19,8 @@ logger = logging.getLogger("lead_intelligence")
 
 router = APIRouter()
 
-# "1.250" or "12.500.000": dots separating thousands, not cents
-_THOUSANDS_RE = re.compile(r"[1-9]\d{0,2}(\.\d{3})+")
+# "1.250", "1,250" or "12.500.000": three digits after the mark are thousands, not cents
+_THOUSANDS_RE = re.compile(r"[1-9]\d{0,2}([.,])\d{3}(\1\d{3})*")
 
 
 def _parse_amount(raw: Any) -> float | None:
@@ -32,7 +32,9 @@ def _parse_amount(raw: Any) -> float | None:
     s = str(raw).replace("R$", "").strip()
     if isinstance(raw, (int, float)):
         pass  # already a number: its dot is always decimal
-    elif s.rfind(",") > s.rfind(".") or _THOUSANDS_RE.fullmatch(s):
+    elif _THOUSANDS_RE.fullmatch(s):
+        s = s.replace(".", "").replace(",", "")
+    elif s.rfind(",") > s.rfind("."):
         s = s.replace(".", "").replace(",", ".")
     else:
         s = s.replace(",", "")
@@ -50,10 +52,12 @@ def _resolve_org_id(request: Request) -> str | None:
     The X-API-Key header comes first, because keys in the URL end up in logs.
     ?api_key= is for tools that only let the customer set a URL (RD Station).
     """
-    from app.auth import _lookup_api_key_firestore
+    from app.auth import _load_env_clients, _lookup_api_key_firestore
 
+    env_clients = _load_env_clients()
     for key in (request.headers.get("x-api-key", ""), request.query_params.get("api_key", "")):
-        client_info = _lookup_api_key_firestore(key.strip()) if key.strip() else None
+        key = key.strip()
+        client_info = (env_clients.get(key) or _lookup_api_key_firestore(key)) if key else None
         if client_info:
             return client_info.client_id
     return None

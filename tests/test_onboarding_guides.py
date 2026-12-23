@@ -1,6 +1,7 @@
 """The setup guides must work exactly as printed: copy, put the key in, send, lead stored for the account."""
 
 import json
+import logging
 import os
 import re
 import shlex
@@ -210,6 +211,24 @@ class WebhookAccountTests(GuideTestCase):
                 org = self._org_for(route, f"?api_key={KEY}", {"X-API-Key": "SUA_CHAVE_AQUI"})
                 self.assertEqual(org, ACCOUNTS[KEY])
 
+    def test_key_from_the_environment(self) -> None:
+        # The same keys /lead accepts, or the account would not see the lead in its own list
+        for route in self.ROUTES:
+            with self.subTest(route=route):
+                self.assertEqual(self._org_for(route, headers={"X-API-Key": "ls_chave_do_ambiente"}), "ambiente")
+                self.assertEqual(self._org_for(route, "?api_key=ls_chave_do_ambiente"), "ambiente")
+
+    def test_access_log_hides_the_key_in_the_url(self) -> None:
+        access = logging.getLogger("uvicorn.access")
+        with self.assertLogs(access, "INFO") as logs:
+            for path in (f"/webhook/rdstation?api_key={KEY}", f"/webhook/rdstation?x=1&api_key={KEY}&y=2", "/leads?page=2"):
+                access.info('%s - "%s %s HTTP/%s" %d', "127.0.0.1:5000", "POST", path, "1.1", 200)
+        text = "\n".join(logs.output)
+        self.assertNotIn(KEY, text)
+        self.assertIn("/webhook/rdstation?api_key=*** HTTP/1.1", text)
+        self.assertIn("?x=1&api_key=***&y=2 HTTP/1.1", text)
+        self.assertIn("/leads?page=2 HTTP/1.1", text)
+
     def test_wrong_or_missing_key_keeps_lead_without_account(self) -> None:
         for route in self.ROUTES:
             with self.subTest(route=route):
@@ -228,6 +247,11 @@ class WebhookAmountTests(GuideTestCase):
         "R$ 1.250,90": 1250.9,
         "1.250": 1250.0,
         "1,250.90": 1250.9,
+        "1,250": 1250.0,
+        "12.500.000": 12500000.0,
+        "12,500,000": 12500000.0,
+        "0,500": 0.5,
+        "450,5": 450.5,
         "450": 450.0,
         "não sei": 0.0,
         "nan": 0.0,
